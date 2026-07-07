@@ -1,0 +1,1441 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Desenvolvedores do Conhecimento - Hub Educacional</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/poppins@5.0.8/index.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/press-start-2p@5.0.8/index.css">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Poppins', sans-serif; }
+  body {
+    min-height: 100vh;
+    background: linear-gradient(135deg, #0f0c29, #302b63, #24243e);
+    color: #fff;
+    overflow-x: hidden;
+  }
+  .screen { display: none; min-height: 100vh; padding: 20px; animation: fadeIn 0.5s ease; }
+  .screen.active { display: flex; flex-direction: column; align-items: center; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+
+  /* ===== HEADER / HUD ===== */
+  .hud {
+    position: fixed; top: 0; left: 0; right: 0;
+    background: rgba(15, 12, 41, 0.95);
+    backdrop-filter: blur(10px);
+    padding: 12px 20px;
+    display: flex; justify-content: space-between; align-items: center;
+    z-index: 100; border-bottom: 2px solid #6c63ff;
+    box-shadow: 0 4px 20px rgba(108, 99, 255, 0.3);
+  }
+  .hud-left { display: flex; gap: 20px; align-items: center; }
+  .hud-right { display: flex; gap: 15px; align-items: center; }
+  .hud-item { display: flex; align-items: center; gap: 6px; font-weight: 600; }
+  .hud-item .icon { font-size: 20px; }
+  .lives { display: flex; gap: 4px; }
+  .heart { font-size: 22px; transition: all 0.3s; }
+  .heart.lost { filter: grayscale(1); opacity: 0.3; transform: scale(0.8); }
+  .score-display { color: #ffd700; font-family: 'Press Start 2p', monospace; font-size: 14px; }
+  .btn-back {
+    background: linear-gradient(135deg, #ff6b6b, #ee5a6f);
+    color: white; border: none; padding: 8px 16px;
+    border-radius: 20px; cursor: pointer; font-weight: 600;
+    transition: all 0.3s;
+  }
+  .btn-back:hover { transform: scale(1.05); box-shadow: 0 4px 15px rgba(255, 107, 107, 0.5); }
+
+  /* ===== MENU PRINCIPAL ===== */
+  .menu-container {
+    margin-top: 80px;
+    text-align: center;
+    max-width: 1200px; width: 100%;
+  }
+  .main-title {
+    font-family: 'Press Start 2p', monospace;
+    font-size: 32px;
+    background: linear-gradient(90deg, #ffd700, #ff6b6b, #6c63ff, #4ecdc4);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    margin-bottom: 10px;
+    animation: glow 3s ease-in-out infinite;
+  }
+  @keyframes glow {
+    0%, 100% { filter: drop-shadow(0 0 10px rgba(255, 215, 0, 0.5)); }
+    50% { filter: drop-shadow(0 0 20px rgba(108, 99, 255, 0.8)); }
+  }
+  .subtitle { color: #a0a0c0; margin-bottom: 40px; font-size: 16px; }
+
+  .player-setup {
+    background: rgba(255,255,255,0.05);
+    padding: 20px; border-radius: 15px;
+    margin-bottom: 30px; border: 1px solid rgba(255,255,255,0.1);
+    max-width: 500px; margin-left: auto; margin-right: auto;
+  }
+  .player-setup input {
+    background: rgba(0,0,0,0.3); border: 2px solid #6c63ff;
+    color: white; padding: 10px 15px; border-radius: 10px;
+    font-size: 16px; width: 100%; outline: none;
+  }
+  .player-setup input:focus { border-color: #ffd700; }
+
+  .games-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 20px; width: 100%;
+    margin-bottom: 30px;
+  }
+  .game-card {
+    background: linear-gradient(135deg, rgba(255,255,255,0.08), rgba(255,255,255,0.02));
+    border: 2px solid rgba(255,255,255,0.1);
+    border-radius: 20px; padding: 25px;
+    cursor: pointer; transition: all 0.4s;
+    position: relative; overflow: hidden;
+  }
+  .game-card::before {
+    content: ''; position: absolute; top: -50%; left: -50%;
+    width: 200%; height: 200%;
+    background: radial-gradient(circle, rgba(255,255,255,0.1) 0%, transparent 70%);
+    opacity: 0; transition: opacity 0.4s;
+  }
+  .game-card:hover::before { opacity: 1; }
+  .game-card:hover {
+    transform: translateY(-8px);
+    border-color: var(--accent);
+    box-shadow: 0 15px 40px rgba(0,0,0,0.4), 0 0 30px var(--accent);
+  }
+  .game-icon { font-size: 60px; margin-bottom: 15px; }
+  .game-title {
+    font-family: 'Press Start 2p', monospace;
+    font-size: 14px; margin-bottom: 10px;
+    color: var(--accent);
+  }
+  .game-desc { font-size: 13px; color: #b0b0d0; line-height: 1.5; margin-bottom: 15px; }
+  .game-badge {
+    display: inline-block; padding: 4px 12px;
+    background: rgba(255,255,255,0.1); border-radius: 12px;
+    font-size: 11px; color: var(--accent);
+  }
+
+  .menu-buttons { display: flex; gap: 15px; flex-wrap: wrap; justify-content: center; margin-top: 20px; }
+  .btn-primary {
+    background: linear-gradient(135deg, #6c63ff, #4834d4);
+    color: white; border: none; padding: 14px 30px;
+    border-radius: 30px; cursor: pointer; font-weight: 600;
+    font-size: 15px; transition: all 0.3s;
+    box-shadow: 0 4px 15px rgba(108, 99, 255, 0.4);
+  }
+  .btn-primary:hover { transform: translateY(-3px); box-shadow: 0 8px 25px rgba(108, 99, 255, 0.6); }
+  .btn-secondary {
+    background: linear-gradient(135deg, #4ecdc4, #44a08d);
+    color: white; border: none; padding: 14px 30px;
+    border-radius: 30px; cursor: pointer; font-weight: 600;
+    font-size: 15px; transition: all 0.3s;
+  }
+  .btn-secondary:hover { transform: translateY(-3px); }
+
+  /* ===== TELA DO JOGO ===== */
+  .game-container {
+    margin-top: 80px;
+    max-width: 900px; width: 100%;
+    background: rgba(255,255,255,0.05);
+    border-radius: 20px; padding: 30px;
+    border: 1px solid rgba(255,255,255,0.1);
+    backdrop-filter: blur(10px);
+  }
+  .game-header {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-bottom: 25px; padding-bottom: 15px;
+    border-bottom: 2px solid rgba(255,255,255,0.1);
+    flex-wrap: wrap; gap: 10px;
+  }
+  .game-title-sm { font-family: 'Press Start 2p', monospace; font-size: 16px; }
+  .game-stats { display: flex; gap: 20px; align-items: center; font-size: 14px; }
+  .stat { display: flex; align-items: center; gap: 6px; }
+
+  .question-box {
+    background: rgba(0,0,0,0.3);
+    padding: 25px; border-radius: 15px;
+    margin-bottom: 20px; text-align: center;
+    border-left: 4px solid #6c63ff;
+  }
+  .question-text { font-size: 20px; margin-bottom: 10px; line-height: 1.5; }
+  .question-hint { color: #a0a0c0; font-size: 13px; font-style: italic; }
+
+  .options-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 12px; margin-bottom: 20px;
+  }
+  .option-btn {
+    background: rgba(255,255,255,0.08);
+    border: 2px solid rgba(255,255,255,0.15);
+    color: white; padding: 15px 20px;
+    border-radius: 12px; cursor: pointer;
+    font-size: 15px; text-align: left;
+    transition: all 0.3s; position: relative;
+    overflow: hidden;
+  }
+  .option-btn:hover:not(:disabled) {
+    background: rgba(108, 99, 255, 0.2);
+    border-color: #6c63ff;
+    transform: translateX(5px);
+  }
+  .option-btn.correct {
+    background: linear-gradient(135deg, #4ecdc4, #44a08d);
+    border-color: #4ecdc4; animation: pulse 0.5s;
+  }
+  .option-btn.wrong {
+    background: linear-gradient(135deg, #ff6b6b, #ee5a6f);
+    border-color: #ff6b6b; animation: shake 0.5s;
+  }
+  @keyframes pulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+  @keyframes shake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-10px); } 75% { transform: translateX(10px); } }
+
+  .feedback-box {
+    padding: 15px; border-radius: 12px;
+    margin-bottom: 15px; display: none;
+    animation: slideIn 0.3s ease;
+  }
+  @keyframes slideIn { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: translateY(0); } }
+  .feedback-box.correct { background: rgba(78, 205, 196, 0.2); border: 1px solid #4ecdc4; }
+  .feedback-box.wrong { background: rgba(255, 107, 107, 0.2); border: 1px solid #ff6b6b; }
+  .feedback-title { font-weight: 700; margin-bottom: 5px; }
+  .feedback-text { font-size: 14px; line-height: 1.5; color: #e0e0e0; }
+
+  .progress-bar {
+    width: 100%; height: 8px;
+    background: rgba(255,255,255,0.1);
+    border-radius: 10px; overflow: hidden;
+    margin-bottom: 20px;
+  }
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #6c63ff, #4ecdc4);
+    transition: width 0.5s; border-radius: 10px;
+  }
+
+  /* ===== RANKING ===== */
+  .ranking-table {
+    width: 100%; border-collapse: collapse;
+    background: rgba(0,0,0,0.3); border-radius: 15px; overflow: hidden;
+  }
+  .ranking-table th, .ranking-table td {
+    padding: 15px; text-align: left;
+    border-bottom: 1px solid rgba(255,255,255,0.1);
+  }
+  .ranking-table th {
+    background: rgba(108, 99, 255, 0.3);
+    font-family: 'Press Start 2p', monospace; font-size: 11px;
+  }
+  .ranking-table tr:hover { background: rgba(255,255,255,0.05); }
+  .rank-1 { color: #ffd700; font-weight: 700; }
+  .rank-2 { color: #c0c0c0; font-weight: 700; }
+  .rank-3 { color: #cd7f32; font-weight: 700; }
+  .medal { font-size: 22px; }
+
+  /* ===== GAME OVER ===== */
+  .gameover-container {
+    text-align: center;
+    max-width: 600px;
+    margin-top: 100px;
+  }
+  .gameover-title {
+    font-family: 'Press Start 2p', monospace;
+    font-size: 36px; margin-bottom: 20px;
+  }
+  .gameover-title.victory {
+    background: linear-gradient(90deg, #ffd700, #4ecdc4);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .gameover-title.defeat { color: #ff6b6b; }
+  .gameover-stats {
+    background: rgba(0,0,0,0.3);
+    padding: 25px; border-radius: 15px;
+    margin-bottom: 25px;
+  }
+  .stat-row {
+    display: flex; justify-content: space-between;
+    padding: 10px 0; border-bottom: 1px solid rgba(255,255,255,0.1);
+  }
+  .stat-row:last-child { border-bottom: none; }
+  .stat-label { color: #a0a0c0; }
+  .stat-value { font-weight: 700; color: #ffd700; font-size: 18px; }
+
+  /* ===== JOGO DA FORCA ===== */
+  .hangman-display {
+    font-family: 'Press Start 2p', monospace;
+    font-size: 32px; letter-spacing: 10px;
+    text-align: center; margin: 20px 0;
+    color: #ffd700;
+  }
+  .keyboard {
+    display: flex; flex-wrap: wrap; justify-content: center;
+    gap: 6px; margin-top: 20px;
+  }
+  .key-btn {
+    width: 40px; height: 40px;
+    background: rgba(255,255,255,0.1);
+    border: 1px solid rgba(255,255,255,0.2);
+    color: white; border-radius: 8px;
+    cursor: pointer; font-weight: 700;
+    transition: all 0.2s;
+  }
+  .key-btn:hover:not(:disabled) { background: #6c63ff; }
+  .key-btn:disabled { opacity: 0.3; cursor: not-allowed; }
+  .key-btn.used-correct { background: #4ecdc4; }
+  .key-btn.used-wrong { background: #ff6b6b; }
+
+  /* ===== JOGO DA RECICLAGEM ===== */
+  .trash-area {
+    display: flex; justify-content: center;
+    gap: 15px; margin: 20px 0; flex-wrap: wrap;
+  }
+  .trash-bin {
+    width: 120px; height: 150px;
+    border-radius: 15px; cursor: pointer;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    transition: all 0.3s; border: 3px solid transparent;
+    padding: 10px;
+  }
+  .trash-bin:hover { transform: scale(1.05); }
+  .trash-bin.drag-over { border-color: #ffd700; transform: scale(1.1); }
+  .trash-bin .bin-icon { font-size: 40px; margin-bottom: 5px; }
+  .trash-bin .bin-label { font-size: 11px; font-weight: 700; text-align: center; }
+  .bin-paper { background: linear-gradient(135deg, #3498db, #2980b9); }
+  .bin-plastic { background: linear-gradient(135deg, #e74c3c, #c0392b); }
+  .bin-organic { background: linear-gradient(135deg, #8b4513, #5d3a1a); }
+  .bin-metal { background: linear-gradient(135deg, #95a5a6, #7f8c8d); }
+  .bin-glass { background: linear-gradient(135deg, #27ae60, #229954); }
+  .bin-electronic { background: linear-gradient(135deg, #f39c12, #d68910); }
+
+  .trash-item {
+    background: rgba(255,255,255,0.1);
+    padding: 15px 25px; border-radius: 12px;
+    text-align: center; font-size: 18px;
+    border: 2px solid rgba(255,255,255,0.2);
+    margin-bottom: 20px;
+  }
+  .trash-item .item-icon { font-size: 50px; display: block; margin-bottom: 10px; }
+
+  /* ===== LABIRINTO MATEMÁTICO ===== */
+  .maze-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 8px; max-width: 500px;
+    margin: 20px auto;
+  }
+  .maze-cell {
+    aspect-ratio: 1;
+    background: rgba(255,255,255,0.08);
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 14px; cursor: pointer;
+    transition: all 0.3s;
+    border: 2px solid transparent;
+  }
+  .maze-cell.current {
+    background: linear-gradient(135deg, #6c63ff, #4834d4);
+    border-color: #ffd700;
+    box-shadow: 0 0 20px rgba(108, 99, 255, 0.6);
+  }
+  .maze-cell.visited { background: rgba(78, 205, 196, 0.3); }
+  .maze-cell.goal { background: linear-gradient(135deg, #ffd700, #f39c12); color: #000; }
+  .maze-cell.locked { background: rgba(255, 107, 107, 0.3); }
+  .maze-cell:hover:not(.locked) { transform: scale(1.05); }
+
+  /* ===== INPUT DE RESPOSTA ===== */
+  .answer-input {
+    background: rgba(0,0,0,0.3);
+    border: 2px solid #6c63ff;
+    color: white; padding: 12px 20px;
+    border-radius: 10px; font-size: 18px;
+    width: 100%; max-width: 400px;
+    outline: none; text-align: center;
+  }
+  .answer-input:focus { border-color: #ffd700; }
+
+  /* ===== RESPONSIVO ===== */
+  @media (max-width: 768px) {
+    .main-title { font-size: 20px; }
+    .hud { padding: 8px 12px; font-size: 12px; }
+    .score-display { font-size: 11px; }
+    .game-container { padding: 15px; }
+    .question-text { font-size: 16px; }
+    .trash-bin { width: 90px; height: 120px; }
+  }
+
+  /* Particles background */
+  .particles {
+    position: fixed; top: 0; left: 0;
+    width: 100%; height: 100%;
+    pointer-events: none; z-index: 0;
+    overflow: hidden;
+  }
+  .particle {
+    position: absolute;
+    background: radial-gradient(circle, rgba(108, 99, 255, 0.4), transparent);
+    border-radius: 50%;
+    animation: float 20s infinite linear;
+  }
+  @keyframes float {
+    from { transform: translateY(100vh) translateX(0); opacity: 0; }
+    10% { opacity: 1; }
+    90% { opacity: 1; }
+    to { transform: translateY(-100vh) translateX(100px); opacity: 0; }
+  }
+
+  .timer-bar {
+    height: 6px; background: rgba(255,255,255,0.1);
+    border-radius: 10px; overflow: hidden; margin-bottom: 15px;
+  }
+  .timer-fill {
+    height: 100%; background: linear-gradient(90deg, #4ecdc4, #ffd700, #ff6b6b);
+    transition: width 1s linear;
+  }
+
+  .difficulty-selector {
+    display: flex; gap: 10px; justify-content: center;
+    margin: 15px 0; flex-wrap: wrap;
+  }
+  .diff-btn {
+    padding: 8px 16px; border-radius: 20px;
+    background: rgba(255,255,255,0.08);
+    border: 1px solid rgba(255,255,255,0.2);
+    color: white; cursor: pointer; font-size: 13px;
+    transition: all 0.3s;
+  }
+  .diff-btn.active { background: #6c63ff; border-color: #6c63ff; }
+  .diff-btn:hover { background: rgba(108, 99, 255, 0.3); }
+</style>
+</head>
+<body>
+
+<!-- Partículas de fundo -->
+<div class="particles" id="particles"></div>
+
+<!-- HUD Global -->
+<div class="hud" id="hud" style="display:none;">
+  <div class="hud-left">
+    <div class="hud-item"><span class="icon">👤</span><span id="hud-player">Jogador</span></div>
+    <div class="hud-item"><span class="icon">🎮</span><span id="hud-game">Menu</span></div>
+  </div>
+  <div class="hud-right">
+    <div class="hud-item">
+      <div class="lives" id="hud-lives"></div>
+    </div>
+    <div class="hud-item"><span class="icon">⭐</span><span class="score-display" id="hud-score">0</span></div>
+    <button class="btn-back" onclick="goToMenu()">🏠 Menu</button>
+  </div>
+</div>
+
+<!-- ===== TELA INICIAL ===== -->
+<div class="screen active" id="screen-menu">
+  <div class="menu-container">
+    <h1 class="main-title">🎮 DESENVOLVEDORES<br>DO CONHECIMENTO</h1>
+    <p class="subtitle">Hub Educacional • 5 Jogos • Aprenda Jogando</p>
+
+    <div class="player-setup">
+      <label style="display:block; margin-bottom:10px; color:#a0a0c0;">Digite seu nome para começar:</label>
+      <input type="text" id="player-name" placeholder="Seu nome de desenvolvedor..." maxlength="20">
+    </div>
+
+    <h2 style="margin-bottom:20px; font-family:'Press Start 2p', monospace; font-size:14px; color:#ffd700;">ESCOLHA SUA AVENTURA</h2>
+
+    <div class="games-grid">
+      <div class="game-card" style="--accent:#ff6b6b;" onclick="startGame('math')">
+        <div class="game-icon">🧮</div>
+        <div class="game-title">MATH MAZE</div>
+        <div class="game-desc">Navegue pelo labirinto resolvendo equações. Cada resposta correta abre um novo caminho!</div>
+        <span class="game-badge">Eixo A • Matemática</span>
+      </div>
+
+      <div class="game-card" style="--accent:#4ecdc4;" onclick="startGame('recycle')">
+        <div class="game-icon">♻️</div>
+        <div class="game-title">ECO HERO</div>
+        <div class="game-desc">Separe corretamente os resíduos nas lixeiras certas. Salve o planeta!</div>
+        <span class="game-badge">Eixo B • Ciências</span>
+      </div>
+
+      <div class="game-card" style="--accent:#ffd700;" onclick="startGame('geo')">
+        <div class="game-icon">🌍</div>
+        <div class="game-title">WORLD TRAVELER</div>
+        <div class="game-desc">Descubra as capitais do mundo e explore o globo através do conhecimento!</div>
+        <span class="game-badge">Eixo C • Geografia</span>
+      </div>
+
+      <div class="game-card" style="--accent:#a78bfa;" onclick="startGame('history')">
+        <div class="game-icon">📜</div>
+        <div class="game-title">TIME TRAVELER</div>
+        <div class="game-desc">Viaje através das eras respondendo desafios históricos épicos!</div>
+        <span class="game-badge">Eixo D • História</span>
+      </div>
+
+      <div class="game-card" style="--accent:#f472b6;" onclick="startGame('hangman')">
+        <div class="game-icon">📖</div>
+        <div class="game-title">WORD MASTER</div>
+        <div class="game-desc">Descubra palavras secretas e domine a ortografia e acentuação!</div>
+        <span class="game-badge">Eixo E • Linguagens</span>
+      </div>
+    </div>
+
+    <div class="menu-buttons">
+      <button class="btn-primary" onclick="showRanking()">🏆 Ver Ranking Global</button>
+      <button class="btn-secondary" onclick="showInstructions()">📖 Como Jogar</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== TELA DO JOGO ===== -->
+<div class="screen" id="screen-game">
+  <div class="game-container" id="game-container"></div>
+</div>
+
+<!-- ===== TELA DE RANKING ===== -->
+<div class="screen" id="screen-ranking">
+  <div class="game-container">
+    <h1 style="text-align:center; font-family:'Press Start 2p', monospace; font-size:22px; margin-bottom:25px; color:#ffd700;">🏆 RANKING GLOBAL</h1>
+    <div class="difficulty-selector">
+      <button class="diff-btn active" onclick="filterRanking('all', this)">Todos</button>
+      <button class="diff-btn" onclick="filterRanking('math', this)">🧮 Math</button>
+      <button class="diff-btn" onclick="filterRanking('recycle', this)">♻️ Eco</button>
+      <button class="diff-btn" onclick="filterRanking('geo', this)">🌍 Geo</button>
+      <button class="diff-btn" onclick="filterRanking('history', this)">📜 Hist</button>
+      <button class="diff-btn" onclick="filterRanking('hangman', this)">📖 Word</button>
+    </div>
+    <div id="ranking-content"></div>
+    <div style="text-align:center; margin-top:20px;">
+      <button class="btn-primary" onclick="goToMenu()">← Voltar ao Menu</button>
+      <button class="btn-secondary" onclick="clearRanking()" style="margin-left:10px;">🗑️ Limpar Ranking</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== TELA DE INSTRUÇÕES ===== -->
+<div class="screen" id="screen-instructions">
+  <div class="game-container">
+    <h1 style="text-align:center; font-family:'Press Start 2p', monospace; font-size:22px; margin-bottom:25px; color:#4ecdc4;">📖 COMO JOGAR</h1>
+    <div style="line-height:1.8; font-size:15px;">
+      <h3 style="color:#ffd700; margin-bottom:10px;">🎯 Objetivo</h3>
+      <p style="margin-bottom:20px;">Aprenda conceitos reais enquanto se diverte! Cada jogo aborda um eixo temático diferente.</p>
+
+      <h3 style="color:#ffd700; margin-bottom:10px;">❤️ Sistema de Vidas</h3>
+      <p style="margin-bottom:20px;">Você começa com <strong>3 vidas</strong>. Erros custam uma vida. Se perder todas, é Game Over!</p>
+
+      <h3 style="color:#ffd700; margin-bottom:10px;">⭐ Pontuação</h3>
+      <p style="margin-bottom:20px;">Cada resposta correta vale pontos. Respostas rápidas dão bônus! Seu score é salvo no ranking global.</p>
+
+      <h3 style="color:#ffd700; margin-bottom:10px;">💡 Feedback Instrutivo</h3>
+      <p style="margin-bottom:20px;">Ao errar, você recebe uma explicação educativa. O erro é parte do aprendizado!</p>
+
+      <h3 style="color:#ffd700; margin-bottom:10px;">🎮 Os 5 Jogos</h3>
+      <ul style="list-style:none; padding-left:0;">
+        <li style="margin-bottom:10px;"><strong style="color:#ff6b6b;">🧮 Math Maze:</strong> Labirinto com equações matemáticas</li>
+        <li style="margin-bottom:10px;"><strong style="color:#4ecdc4;">♻️ Eco Hero:</strong> Separe resíduos nas lixeiras corretas</li>
+        <li style="margin-bottom:10px;"><strong style="color:#ffd700;">🌍 World Traveler:</strong> Descubra capitais do mundo</li>
+        <li style="margin-bottom:10px;"><strong style="color:#a78bfa;">📜 Time Traveler:</strong> Quiz de história através das eras</li>
+        <li style="margin-bottom:10px;"><strong style="color:#f472b6;">📖 Word Master:</strong> Jogo da forca com palavras educativas</li>
+      </ul>
+    </div>
+    <div style="text-align:center; margin-top:25px;">
+      <button class="btn-primary" onclick="goToMenu()">← Voltar ao Menu</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== TELA GAME OVER ===== -->
+<div class="screen" id="screen-gameover">
+  <div class="gameover-container" id="gameover-content"></div>
+</div>
+
+<script>
+// ============================================================
+// ESTADO GLOBAL DO JOGO
+// ============================================================
+const GameState = {
+  playerName: 'Jogador',
+  lives: 3,
+  maxLives: 3,
+  score: 0,
+  currentGame: null,
+  questionIndex: 0,
+  correctAnswers: 0,
+  totalQuestions: 0,
+  startTime: 0,
+  combo: 0,
+  maxCombo: 0
+};
+
+// ============================================================
+// BANCO DE DADOS DOS JOGOS
+// ============================================================
+
+// 🧮 EIXO A - MATEMÁTICA
+const mathQuestions = [
+  { q: "Quanto é 7 × 8?", options: ["54","56","58","62"], correct: 1, explain: "7×8 = 56. Dica: 7×7=49, +7=56" },
+  { q: "Resolva: 2x + 6 = 20. Qual o valor de x?", options: ["5","6","7","8"], correct: 2, explain: "2x = 20-6 → 2x = 14 → x = 7" },
+  { q: "Qual o resultado de 15² ?", options: ["215","225","235","250"], correct: 1, explain: "15² = 15×15 = 225" },
+  { q: "Quanto é 144 ÷ 12?", options: ["10","11","12","13"], correct: 2, explain: "144÷12 = 12. 12×12=144" },
+  { q: "Se um triângulo tem ângulos de 60° e 80°, qual o terceiro?", options: ["30°","40°","50°","60°"], correct: 1, explain: "Soma = 180°. 180-60-80 = 40°" },
+  { q: "Qual a raiz quadrada de 169?", options: ["11","12","13","14"], correct: 2, explain: "√169 = 13, pois 13×13 = 169" },
+  { q: "Quanto é 25% de 200?", options: ["25","40","50","75"], correct: 2, explain: "25% = 1/4. 200÷4 = 50" },
+  { q: "Resolva: 3(x-2) = 12", options: ["x=4","x=5","x=6","x=7"], correct: 2, explain: "3x-6=12 → 3x=18 → x=6" },
+  { q: "Qual o MMC de 4 e 6?", options: ["8","10","12","24"], correct: 2, explain: "MMC(4,6) = 12" },
+  { q: "Quanto é 0,75 em fração?", options: ["1/2","2/3","3/4","4/5"], correct: 2, explain: "0,75 = 75/100 = 3/4" },
+  { q: "Área de um retângulo 8×5?", options: ["13","26","40","45"], correct: 2, explain: "Área = base×altura = 8×5 = 40" },
+  { q: "Quanto é (-3) × (-4)?", options: ["-12","-7","7","12"], correct: 3, explain: "Negativo × negativo = positivo. 3×4=12" },
+  { q: "Qual o valor de π (aproximado)?", options: ["2,14","3,14","4,14","3,41"], correct: 1, explain: "π ≈ 3,14159..." },
+  { q: "Se f(x) = 2x+3, quanto é f(4)?", options: ["8","10","11","14"], correct: 2, explain: "f(4) = 2(4)+3 = 8+3 = 11" },
+  { q: "Quanto é 2³ ?", options: ["6","8","9","16"], correct: 1, explain: "2³ = 2×2×2 = 8" }
+];
+
+// ♻️ EIXO B - CIÊNCIAS / RECICLAGEM
+const recycleItems = [
+  { name: "Jornal velho", icon: "📰", type: "paper", explain: "Papel vai na lixeira AZUL" },
+  { name: "Garrafa PET", icon: "🥤", type: "plastic", explain: "Plástico vai na lixeira VERMELHA" },
+  { name: "Casca de banana", icon: "🍌", type: "organic", explain: "Resíduo orgânico vai na lixeira MARROM" },
+  { name: "Lata de alumínio", icon: "🥫", type: "metal", explain: "Metal vai na lixeira AMARELA" },
+  { name: "Garrafa de vidro", icon: "🍾", type: "glass", explain: "Vidro vai na lixeira VERDE" },
+  { name: "Pilha usada", icon: "🔋", type: "electronic", explain: "Eletrônicos/pilhas têm lixeira LARANJA especial" },
+  { name: "Caixa de papelão", icon: "📦", type: "paper", explain: "Papelão é papel - lixeira AZUL" },
+  { name: "Embalagem de salgadinho", icon: "🍿", type: "plastic", explain: "Embalagens plásticas - VERMELHA" },
+  { name: "Restos de comida", icon: "🍽️", type: "organic", explain: "Resíduos orgânicos - MARROM" },
+  { name: "Arame de ferro", icon: "🔩", type: "metal", explain: "Metais - lixeira AMARELA" },
+  { name: "Pote de conservas", icon: "🫙", type: "glass", explain: "Vidro - lixeira VERDE" },
+  { name: "Celular quebrado", icon: "📱", type: "electronic", explain: "Eletrônicos - lixeira LARANJA" },
+  { name: "Caderno usado", icon: "📓", type: "paper", explain: "Papel - lixeira AZUL" },
+  { name: "Sacola plástica", icon: "🛍️", type: "plastic", explain: "Plástico - lixeira VERMELHA" },
+  { name: "Folhas secas", icon: "🍂", type: "organic", explain: "Matéria orgânica - MARROM" },
+  { name: "Panela velha", icon: "🍳", type: "metal", explain: "Metal - lixeira AMARELA" },
+  { name: "Copo de requeijão", icon: "🥛", type: "glass", explain: "Vidro - lixeira VERDE" },
+  { name: "Carregador velho", icon: "🔌", type: "electronic", explain: "Eletrônico - lixeira LARANJA" }
+];
+
+// 🌍 EIXO C - GEOGRAFIA
+const geoQuestions = [
+  { q: "Qual a capital da França?", options: ["Londres","Paris","Berlim","Madri"], correct: 1, explain: "Paris é a capital da França, conhecida como 'Cidade Luz'" },
+  { q: "Qual a capital do Japão?", options: ["Pequim","Seul","Tóquio","Bangkok"], correct: 2, explain: "Tóquio é a capital do Japão desde 1868" },
+  { q: "Qual a capital da Austrália?", options: ["Sydney","Melbourne","Canberra","Perth"], correct: 2, explain: "Canberra é a capital, não Sydney como muitos pensam!" },
+  { q: "Qual a capital do Brasil?", options: ["São Paulo","Rio de Janeiro","Brasília","Salvador"], correct: 2, explain: "Brasília foi inaugurada em 1960 no governo JK" },
+  { q: "Qual a capital do Canadá?", options: ["Toronto","Vancouver","Ottawa","Montreal"], correct: 2, explain: "Ottawa é a capital do Canadá" },
+  { q: "Qual a capital da Argentina?", options: ["Santiago","Buenos Aires","Lima","Bogotá"], correct: 1, explain: "Buenos Aires é a capital da Argentina" },
+  { q: "Qual a capital do Egito?", options: ["Cairo","Alexandria","Luxor","Gizé"], correct: 0, explain: "Cairo é a capital do Egito, às margens do Nilo" },
+  { q: "Qual a capital da Rússia?", options: ["São Petersburgo","Kiev","Moscou","Minsk"], correct: 2, explain: "Moscou é a capital da Rússia" },
+  { q: "Qual a capital da África do Sul (executiva)?", options: ["Cape Town","Johannesburg","Pretória","Durban"], correct: 2, explain: "Pretória é a capital executiva (tem 3 capitais!)" },
+  { q: "Qual a capital da Índia?", options: ["Mumbai","Nova Délhi","Calcutá","Bangalore"], correct: 1, explain: "Nova Délhi é a capital da Índia" },
+  { q: "Qual o maior oceano do mundo?", options: ["Atlântico","Índico","Pacífico","Ártico"], correct: 2, explain: "O Oceano Pacífico é o maior, cobrindo 1/3 da Terra" },
+  { q: "Em qual continente fica o Egito?", options: ["Ásia","África","Europa","Oceania"], correct: 1, explain: "O Egito fica no nordeste da África" },
+  { q: "Qual o maior país do mundo em área?", options: ["China","Estados Unidos","Canadá","Rússia"], correct: 3, explain: "A Rússia é o maior país, com 17 milhões de km²" },
+  { q: "Qual a capital da Itália?", options: ["Milão","Roma","Veneza","Florença"], correct: 1, explain: "Roma é a capital da Itália, a 'Cidade Eterna'" },
+  { q: "Quantos estados tem o Brasil?", options: ["24","25","26","27"], correct: 2, explain: "São 26 estados + 1 Distrito Federal" }
+];
+
+// 📜 EIXO D - HISTÓRIA
+const historyQuestions = [
+  { q: "Em que ano o Brasil foi descoberto?", options: ["1492","1500","1502","1510"], correct: 1, explain: "Pedro Álvares Cabral chegou em 22 de abril de 1500" },
+  { q: "Quem foi o primeiro presidente do Brasil?", options: ["D. Pedro II","Getúlio Vargas","Deodoro da Fonseca","Juscelino Kubitschek"], correct: 2, explain: "Deodoro da Fonseca proclamou a República em 1889" },
+  { q: "Em que ano caiu o Muro de Berlim?", options: ["1987","1989","1991","1993"], correct: 1, explain: "O Muro caiu em 9 de novembro de 1989" },
+  { q: "Quem pintou a Mona Lisa?", options: ["Michelangelo","Rafael","Leonardo da Vinci","Donatello"], correct: 2, explain: "Leonardo da Vinci pintou a obra entre 1503-1519" },
+  { q: "Qual civilização construiu as pirâmides de Gizé?", options: ["Maia","Asteca","Inca","Egípcia"], correct: 3, explain: "Os egípcios construíram as pirâmides por volta de 2500 a.C." },
+  { q: "Em que ano começou a 2ª Guerra Mundial?", options: ["1935","1937","1939","1941"], correct: 2, explain: "A guerra começou em 1º de setembro de 1939" },
+  { q: "Quem foi Cleópatra?", options: ["Rainha da Grécia","Rainha do Egito","Imperatriz de Roma","Rainha da Pérsia"], correct: 1, explain: "Cleópatra foi a última rainha do Egito Ptolemaico" },
+  { q: "Qual foi a primeira capital do Brasil?", options: ["Rio de Janeiro","Salvador","São Paulo","Olinda"], correct: 1, explain: "Salvador foi a primeira capital (1549-1763)" },
+  { q: "Quem escreveu 'Dom Casmurro'?", options: ["José de Alencar","Machado de Assis","Monteiro Lobato","Graciliano Ramos"], correct: 1, explain: "Machado de Assis publicou em 1899" },
+  { q: "Em que ano o homem pisou na Lua?", options: ["1965","1969","1972","1975"], correct: 1, explain: "Neil Armstrong pisou na Lua em 20/07/1969" },
+  { q: "Qual povo inventou a escrita cuneiforme?", options: ["Egípcios","Sumérios","Chineses","Fenícios"], correct: 1, explain: "Os sumérios criaram a escrita cuneiforme ~3400 a.C." },
+  { q: "Quem foi Tiradentes?", options: ["Militar português","Líder indígena","Inconfidente Mineiro","Bandeirante"], correct: 2, explain: "Tiradentes foi líder da Inconfidência Mineira (1789)" },
+  { q: "Em que ano foi a Revolução Francesa?", options: ["1776","1789","1804","1815"], correct: 1, explain: "A Revolução Francesa começou em 1789" },
+  { q: "Qual era o nome do cavalo de Napoleão?", options: ["Bucéfalo","Marengo","Rozinante","Incitatus"], correct: 1, explain: "Marengo foi o famoso cavalo árabe de Napoleão" },
+  { q: "Quem foi o primeiro imperador romano?", options: ["Júlio César","Augusto","Nero","Trajano"], correct: 1, explain: "Augusto (Otávio) foi o primeiro imperador, em 27 a.C." }
+];
+
+// 📖 EIXO E - LINGUAGENS / FORCA
+const hangmanWords = [
+  { word: "ACENTUAÇÃO", hint: "Conjunto de regras sobre acentos gráficos", category: "Gramática" },
+  { word: "PARÔNIMO", hint: "Palavras parecidas na forma mas com significados diferentes", category: "Gramática" },
+  { word: "METÁFORA", hint: "Figura de linguagem que faz comparação implícita", category: "Literatura" },
+  { word: "ORTOGRAFIA", hint: "Parte da gramática que ensina a escrever corretamente", category: "Gramática" },
+  { word: "PRONOMES", hint: "Palavras que substituem ou acompanham os substantivos", category: "Gramática" },
+  { word: "DISSERTAÇÃO", hint: "Tipo de texto que expõe ideias e argumentos", category: "Gêneros" },
+  { word: "HÍFEN", hint: "Sinal gráfico usado em palavras compostas", category: "Ortografia" },
+  { word: "OXÍTONA", hint: "Palavra com sílaba tônica na última posição", category: "Fonética" },
+  { word: "CRASE", hint: "Fusão de duas vogais idênticas, marcada pelo acento grave", category: "Gramática" },
+  { word: "SUJEITO", hint: "Termo essencial da oração que pratica ou sofre a ação", category: "Sintaxe" },
+  { word: "PREDICADO", hint: "Termo da oração que contém o verbo", category: "Sintaxe" },
+  { word: "ADJETIVO", hint: "Classe de palavra que caracteriza o substantivo", category: "Gramática" },
+  { word: "VERBO", hint: "Palavra que indica ação, estado ou fenômeno", category: "Gramática" },
+  { word: "SUBSTANTIVO", hint: "Palavra que nomeia seres, objetos e sentimentos", category: "Gramática" },
+  { word: "IRONIA", hint: "Figura de linguagem que diz o contrário do que se pensa", category: "Literatura" }
+];
+
+// ============================================================
+// UTILITÁRIOS
+// ============================================================
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  window.scrollTo(0, 0);
+}
+
+function updateHUD() {
+  document.getElementById('hud-player').textContent = GameState.playerName;
+  document.getElementById('hud-score').textContent = GameState.score;
+  const livesEl = document.getElementById('hud-lives');
+  livesEl.innerHTML = '';
+  for (let i = 0; i < GameState.maxLives; i++) {
+    const h = document.createElement('span');
+    h.className = 'heart' + (i >= GameState.lives ? ' lost' : '');
+    h.textContent = '❤️';
+    livesEl.appendChild(h);
+  }
+}
+
+function goToMenu() {
+  GameState.currentGame = null;
+  document.getElementById('hud').style.display = 'none';
+  showScreen('screen-menu');
+}
+
+function showInstructions() {
+  document.getElementById('hud').style.display = 'flex';
+  document.getElementById('hud-game').textContent = 'Instruções';
+  updateHUD();
+  showScreen('screen-instructions');
+}
+
+function loseLife() {
+  GameState.lives--;
+  GameState.combo = 0;
+  updateHUD();
+  if (GameState.lives <= 0) {
+    setTimeout(() => endGame(false), 1500);
+    return true;
+  }
+  return false;
+}
+
+function addScore(base) {
+  const bonus = Math.min(GameState.combo * 5, 50);
+  GameState.score += base + bonus;
+  GameState.combo++;
+  if (GameState.combo > GameState.maxCombo) GameState.maxCombo = GameState.combo;
+  updateHUD();
+}
+
+// ============================================================
+// RANKING (localStorage)
+// ============================================================
+function getRanking() {
+  return JSON.parse(localStorage.getItem('knowledgeRanking') || '[]');
+}
+
+function saveToRanking(game, finalScore, correct, total) {
+  const ranking = getRanking();
+  ranking.push({
+    name: GameState.playerName,
+    game: game,
+    score: finalScore,
+    correct: correct,
+    total: total,
+    date: new Date().toLocaleDateString('pt-BR')
+  });
+  ranking.sort((a, b) => b.score - a.score);
+  localStorage.setItem('knowledgeRanking', JSON.stringify(ranking.slice(0, 50)));
+}
+
+function showRanking() {
+  document.getElementById('hud').style.display = 'flex';
+  document.getElementById('hud-game').textContent = 'Ranking';
+  updateHUD();
+  filterRanking('all');
+  showScreen('screen-ranking');
+}
+
+function filterRanking(filter, btn) {
+  if (btn) {
+    document.querySelectorAll('.diff-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+  }
+  let ranking = getRanking();
+  if (filter !== 'all') ranking = ranking.filter(r => r.game === filter);
+
+  const gameNames = {
+    math: '🧮 Math Maze',
+    recycle: '♻️ Eco Hero',
+    geo: '🌍 World Traveler',
+    history: '📜 Time Traveler',
+    hangman: '📖 Word Master'
+  };
+
+  if (ranking.length === 0) {
+    document.getElementById('ranking-content').innerHTML = `
+      <div style="text-align:center; padding:40px; color:#a0a0c0;">
+        <div style="font-size:60px; margin-bottom:15px;">🏆</div>
+        <p>Nenhum registro ainda. Seja o primeiro a entrar no ranking!</p>
+      </div>`;
+    return;
+  }
+
+  let html = `<table class="ranking-table">
+    <thead><tr><th>#</th><th>Jogador</th><th>Jogo</th><th>Acertos</th><th>Pontos</th><th>Data</th></tr></thead><tbody>`;
+
+  ranking.slice(0, 20).forEach((r, i) => {
+    const medal = i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : (i+1);
+    const rankClass = i < 3 ? `rank-${i+1}` : '';
+    html += `<tr class="${rankClass}">
+      <td><span class="medal">${medal}</span></td>
+      <td>${r.name}</td>
+      <td>${gameNames[r.game] || r.game}</td>
+      <td>${r.correct}/${r.total}</td>
+      <td style="color:#ffd700; font-weight:700;">${r.score}</td>
+      <td style="color:#a0a0c0; font-size:12px;">${r.date}</td>
+    </tr>`;
+  });
+
+  html += '</tbody></table>';
+  document.getElementById('ranking-content').innerHTML = html;
+}
+
+function clearRanking() {
+  if (confirm('Tem certeza que deseja limpar todo o ranking?')) {
+    localStorage.removeItem('knowledgeRanking');
+    filterRanking('all');
+  }
+}
+
+// ============================================================
+// INICIAR JOGO
+// ============================================================
+function startGame(game) {
+  const name = document.getElementById('player-name').value.trim() || 'Jogador';
+  GameState.playerName = name;
+  GameState.lives = 3;
+  GameState.score = 0;
+  GameState.currentGame = game;
+  GameState.questionIndex = 0;
+  GameState.correctAnswers = 0;
+  GameState.combo = 0;
+  GameState.maxCombo = 0;
+  GameState.startTime = Date.now();
+
+  document.getElementById('hud').style.display = 'flex';
+  updateHUD();
+
+  const gameNames = {
+    math: '🧮 Math Maze',
+    recycle: '♻️ Eco Hero',
+    geo: '🌍 World Traveler',
+    history: '📜 Time Traveler',
+    hangman: '📖 Word Master'
+  };
+  document.getElementById('hud-game').textContent = gameNames[game];
+
+  showScreen('screen-game');
+
+  if (game === 'math') initMathGame();
+  else if (game === 'recycle') initRecycleGame();
+  else if (game === 'geo') initGeoGame();
+  else if (game === 'history') initHistoryGame();
+  else if (game === 'hangman') initHangmanGame();
+}
+
+// ============================================================
+// 🧮 JOGO 1: MATH MAZE (Labirinto Matemático)
+// ============================================================
+function initMathGame() {
+  GameState.totalQuestions = 10;
+  const shuffled = [...mathQuestions].sort(() => Math.random() - 0.5).slice(0, 10);
+  GameState.questions = shuffled;
+  GameState.mazePosition = 0;
+  renderMathQuestion();
+}
+
+function renderMathQuestion() {
+  const q = GameState.questions[GameState.questionIndex];
+  const progress = ((GameState.questionIndex) / GameState.totalQuestions) * 100;
+
+  let mazeHtml = '<div class="maze-grid">';
+  for (let i = 0; i < 10; i++) {
+    let cls = 'maze-cell';
+    if (i < GameState.questionIndex) cls += ' visited';
+    if (i === GameState.questionIndex) cls += ' current';
+    if (i === 9) cls += ' goal';
+    mazeHtml += `<div class="${cls}">${i === 9 ? '🏆' : (i+1)}</div>`;
+  }
+  mazeHtml += '</div>';
+
+  document.getElementById('game-container').innerHTML = `
+    <div class="game-header">
+      <div class="game-title-sm" style="color:#ff6b6b;">🧮 MATH MAZE</div>
+      <div class="game-stats">
+        <div class="stat">📊 <span>${GameState.questionIndex + 1}/${GameState.totalQuestions}</span></div>
+        <div class="stat">🔥 Combo: ${GameState.combo}</div>
+      </div>
+    </div>
+    <div class="progress-bar"><div class="progress-fill" style="width:${progress}%"></div></div>
+    ${mazeHtml}
+    <div class="question-box">
+      <div class="question-text">${q.q}</div>
+      <div class="question-hint">💡 Resolva para avançar no labirinto</div>
+    </div>
+    <div class="options-grid" id="options"></div>
+    <div class="feedback-box" id="feedback"></div>
+  `;
+
+  const optionsEl = document.getElementById('options');
+  q.options.forEach((opt, idx) => {
+    const btn = document.createElement('button');
+    btn.className = 'option-btn';
+    btn.textContent = opt;
+    btn.onclick = () => handleMathAnswer(idx, btn);
+    optionsEl.appendChild(btn);
+  });
+}
+
+function handleMathAnswer(idx, btn) {
+  const q = GameState.questions[GameState.questionIndex];
+  const feedback = document.getElementById('feedback');
+  const allBtns = document.querySelectorAll('#options .option-btn');
+  allBtns.forEach(b => b.disabled = true);
+
+  if (idx === q.correct) {
+    btn.classList.add('correct');
+    feedback.className = 'feedback-box correct';
+    feedback.innerHTML = `<div class="feedback-title">✅ Correto! +100 pontos</div><div class="feedback-text">${q.explain}</div>`;
+    feedback.style.display = 'block';
+    GameState.correctAnswers++;
+    addScore(100);
+  } else {
+    btn.classList.add('wrong');
+    allBtns[q.correct].classList.add('correct');
+    feedback.className = 'feedback-box wrong';
+    feedback.innerHTML = `<div class="feedback-title">❌ Ops! -1 vida</div><div class="feedback-text">${q.explain}</div>`;
+    feedback.style.display = 'block';
+    if (loseLife()) return;
+  }
+
+  setTimeout(() => {
+    GameState.questionIndex++;
+    if (GameState.questionIndex >= GameState.totalQuestions) {
+      endGame(true);
+    } else {
+      renderMathQuestion();
+    }
+  }, 2500);
+}
+
+// ============================================================
+// ♻️ JOGO 2: ECO HERO (Reciclagem)
+// ============================================================
+function initRecycleGame() {
+  GameState.totalQuestions = 12;
+  const shuffled = [...recycleItems].sort(() => Math.random() - 0.5).slice(0, 12);
+  GameState.items = shuffled;
+  GameState.recycleIndex = 0;
+  renderRecycleItem();
+}
+
+function renderRecycleItem() {
+  const item = GameState.items[GameState.recycleIndex];
+  const progress = (GameState.recycleIndex / GameState.totalQuestions) * 100;
+
+  document.getElementById('game-container').innerHTML = `
+    <div class="game-header">
+      <div class="game-title-sm" style="color:#4ecdc4;">♻️ ECO HERO</div>
+      <div class="game-stats">
+        <div class="stat">📊 <span>${GameState.recycleIndex + 1}/${GameState.totalQuestions}</span></div>
+        <div class="stat">🔥 Combo: ${GameState.combo}</div>
+      </div>
+    </div>
+    <div class="progress-bar"><div class="progress-fill" style="width:${progress}%"></div></div>
+
+    <div class="question-box">
+      <div class="question-text">Onde descartar este item?</div>
+    </div>
+
+    <div class="trash-item">
+      <span class="item-icon">${item.icon}</span>
+      <div><strong>${item.name}</strong></div>
+    </div>
+
+    <div class="trash-area" id="trash-area">
+      <div class="trash-bin bin-paper" data-type="paper" onclick="handleRecycle('paper')">
+        <div class="bin-icon">📄</div>
+        <div class="bin-label">PAPEL</div>
+      </div>
+      <div class="trash-bin bin-plastic" data-type="plastic" onclick="handleRecycle('plastic')">
+        <div class="bin-icon">🥤</div>
+        <div class="bin-label">PLÁSTICO</div>
+      </div>
+      <div class="trash-bin bin-organic" data-type="organic" onclick="handleRecycle('organic')">
+        <div class="bin-icon">🍂</div>
+        <div class="bin-label">ORGÂNICO</div>
+      </div>
+      <div class="trash-bin bin-metal" data-type="metal" onclick="handleRecycle('metal')">
+        <div class="bin-icon">🥫</div>
+        <div class="bin-label">METAL</div>
+      </div>
+      <div class="trash-bin bin-glass" data-type="glass" onclick="handleRecycle('glass')">
+        <div class="bin-icon">🍾</div>
+        <div class="bin-label">VIDRO</div>
+      </div>
+      <div class="trash-bin bin-electronic" data-type="electronic" onclick="handleRecycle('electronic')">
+        <div class="bin-icon">🔋</div>
+        <div class="bin-label">ELETRÔNICO</div>
+      </div>
+    </div>
+
+    <div class="feedback-box" id="feedback"></div>
+  `;
+}
+
+function handleRecycle(type) {
+  const item = GameState.items[GameState.recycleIndex];
+  const feedback = document.getElementById('feedback');
+
+  if (type === item.type) {
+    feedback.className = 'feedback-box correct';
+    feedback.innerHTML = `<div class="feedback-title">✅ Descarte correto! +100 pontos</div><div class="feedback-text">${item.explain}</div>`;
+    feedback.style.display = 'block';
+    GameState.correctAnswers++;
+    addScore(100);
+  } else {
+    feedback.className = 'feedback-box wrong';
+    feedback.innerHTML = `<div class="feedback-title">❌ Lixeira errada! -1 vida</div><div class="feedback-text">${item.explain}</div>`;
+    feedback.style.display = 'block';
+    if (loseLife()) return;
+  }
+
+  document.querySelectorAll('.trash-bin').forEach(b => b.style.pointerEvents = 'none');
+
+  setTimeout(() => {
+    GameState.recycleIndex++;
+    if (GameState.recycleIndex >= GameState.totalQuestions) {
+      endGame(true);
+    } else {
+      renderRecycleItem();
+    }
+  }, 2200);
+}
+
+// ============================================================
+// 🌍 JOGO 3: WORLD TRAVELER (Geografia)
+// ============================================================
+function initGeoGame() {
+  GameState.totalQuestions = 10;
+  const shuffled = [...geoQuestions].sort(() => Math.random() - 0.5).slice(0, 10);
+  GameState.questions = shuffled;
+  GameState.geoTimeLeft = 20;
+  renderGeoQuestion();
+}
+
+let geoTimer = null;
+function renderGeoQuestion() {
+  if (geoTimer) clearInterval(geoTimer);
+  GameState.geoTimeLeft = 20;
+  const q = GameState.questions[GameState.questionIndex];
+  const progress = (GameState.questionIndex / GameState.totalQuestions) * 100;
+
+  document.getElementById('game-container').innerHTML = `
+    <div class="game-header">
+      <div class="game-title-sm" style="color:#ffd700;">🌍 WORLD TRAVELER</div>
+      <div class="game-stats">
+        <div class="stat">📊 <span>${GameState.questionIndex + 1}/${GameState.totalQuestions}</span></div>
+        <div class="stat">⏱️ <span id="timer-display">20s</span></div>
+        <div class="stat">🔥 Combo: ${GameState.combo}</div>
+      </div>
+    </div>
+    <div class="progress-bar"><div class="progress-fill" style="width:${progress}%"></div></div>
+    <div class="timer-bar"><div class="timer-fill" id="timer-bar" style="width:100%"></div></div>
+
+    <div class="question-box">
+      <div class="question-text">${q.q}</div>
+      <div class="question-hint">⏱️ Responda rápido para ganhar bônus de tempo!</div>
+    </div>
+    <div class="options-grid" id="options"></div>
+    <div class="feedback-box" id="feedback"></div>
+  `;
+
+  const optionsEl = document.getElementById('options');
+  q.options.forEach((opt, idx) => {
+    const btn = document.createElement('button');
+    btn.className = 'option-btn';
+    btn.textContent = opt;
+    btn.onclick = () => handleGeoAnswer(idx, btn);
+    optionsEl.appendChild(btn);
+  });
+
+  geoTimer = setInterval(() => {
+    GameState.geoTimeLeft--;
+    const display = document.getElementById('timer-display');
+    const bar = document.getElementById('timer-bar');
+    if (display) display.textContent = GameState.geoTimeLeft + 's';
+    if (bar) bar.style.width = (GameState.geoTimeLeft / 20 * 100) + '%';
+    if (GameState.geoTimeLeft <= 0) {
+      clearInterval(geoTimer);
+      handleGeoAnswer(-1, null);
+    }
+  }, 1000);
+}
+
+function handleGeoAnswer(idx, btn) {
+  clearInterval(geoTimer);
+  const q = GameState.questions[GameState.questionIndex];
+  const feedback = document.getElementById('feedback');
+  const allBtns = document.querySelectorAll('#options .option-btn');
+  allBtns.forEach(b => b.disabled = true);
+
+  const timeBonus = Math.max(0, GameState.geoTimeLeft * 5);
+
+  if (idx === q.correct) {
+    if (btn) btn.classList.add('correct');
+    feedback.className = 'feedback-box correct';
+    feedback.innerHTML = `<div class="feedback-title">✅ Correto! +100 + ${timeBonus} bônus tempo</div><div class="feedback-text">${q.explain}</div>`;
+    feedback.style.display = 'block';
+    GameState.correctAnswers++;
+    addScore(100 + timeBonus);
+  } else {
+    if (btn) btn.classList.add('wrong');
+    allBtns[q.correct].classList.add('correct');
+    feedback.className = 'feedback-box wrong';
+    feedback.innerHTML = `<div class="feedback-title">❌ ${idx === -1 ? 'Tempo esgotado!' : 'Resposta errada!'} -1 vida</div><div class="feedback-text">${q.explain}</div>`;
+    feedback.style.display = 'block';
+    if (loseLife()) return;
+  }
+
+  setTimeout(() => {
+    GameState.questionIndex++;
+    if (GameState.questionIndex >= GameState.totalQuestions) {
+      endGame(true);
+    } else {
+      renderGeoQuestion();
+    }
+  }, 2800);
+}
+
+// ============================================================
+// 📜 JOGO 4: TIME TRAVELER (História)
+// ============================================================
+function initHistoryGame() {
+  GameState.totalQuestions = 10;
+  const shuffled = [...historyQuestions].sort(() => Math.random() - 0.5).slice(0, 10);
+  GameState.questions = shuffled;
+  GameState.hintUsed = false;
+  renderHistoryQuestion();
+}
+
+function renderHistoryQuestion() {
+  const q = GameState.questions[GameState.questionIndex];
+  const progress = (GameState.questionIndex / GameState.totalQuestions) * 100;
+  GameState.hintUsed = false;
+
+  document.getElementById('game-container').innerHTML = `
+    <div class="game-header">
+      <div class="game-title-sm" style="color:#a78bfa;">📜 TIME TRAVELER</div>
+      <div class="game-stats">
+        <div class="stat">📊 <span>${GameState.questionIndex + 1}/${GameState.totalQuestions}</span></div>
+        <div class="stat">🔥 Combo: ${GameState.combo}</div>
+      </div>
+    </div>
+    <div class="progress-bar"><div class="progress-fill" style="width:${progress}%"></div></div>
+
+    <div class="question-box">
+      <div class="question-text">${q.q}</div>
+      <div class="question-hint" id="hint-text">💭 Pense bem antes de responder...</div>
+    </div>
+
+    <div style="text-align:center; margin-bottom:15px;">
+      <button class="btn-secondary" id="hint-btn" onclick="useHistoryHint()" style="padding:8px 20px; font-size:13px;">
+        💡 Usar Dica (-30 pontos)
+      </button>
+    </div>
+
+    <div class="options-grid" id="options"></div>
+    <div class="feedback-box" id="feedback"></div>
+  `;
+
+  const optionsEl = document.getElementById('options');
+  q.options.forEach((opt, idx) => {
+    const btn = document.createElement('button');
+    btn.className = 'option-btn';
+    btn.textContent = opt;
+    btn.onclick = () => handleHistoryAnswer(idx, btn);
+    optionsEl.appendChild(btn);
+  });
+}
+
+function useHistoryHint() {
+  if (GameState.hintUsed) return;
+  const q = GameState.questions[GameState.questionIndex];
+  GameState.hintUsed = true;
+  document.getElementById('hint-btn').disabled = true;
+  document.getElementById('hint-btn').textContent = '💡 Dica usada';
+
+  // Elimina 1 alternativa errada
+  const wrongIndexes = q.options.map((_, i) => i).filter(i => i !== q.correct);
+  const toRemove = wrongIndexes[Math.floor(Math.random() * wrongIndexes.length)];
+  const btns = document.querySelectorAll('#options .option-btn');
+  btns[toRemove].disabled = true;
+  btns[toRemove].style.opacity = '0.3';
+  btns[toRemove].textContent = '✗ Eliminada';
+
+  document.getElementById('hint-text').textContent = '🎯 Uma alternativa errada foi eliminada!';
+}
+
+function handleHistoryAnswer(idx, btn) {
+  const q = GameState.questions[GameState.questionIndex];
+  const feedback = document.getElementById('feedback');
+  const allBtns = document.querySelectorAll('#options .option-btn');
+  allBtns.forEach(b => b.disabled = true);
+
+  let points = 100;
+  if (GameState.hintUsed) points = 70;
+
+  if (idx === q.correct) {
+    btn.classList.add('correct');
+    feedback.className = 'feedback-box correct';
+    feedback.innerHTML = `<div class="feedback-title">✅ Correto! +${points} pontos</div><div class="feedback-text">${q.explain}</div>`;
+    feedback.style.display = 'block';
+    GameState.correctAnswers++;
+    addScore(points);
+  } else {
+    btn.classList.add('wrong');
+    allBtns[q.correct].classList.add('correct');
+    feedback.className = 'feedback-box wrong';
+    feedback.innerHTML = `<div class="feedback-title">❌ Resposta errada! -1 vida</div><div class="feedback-text">${q.explain}</div>`;
+    feedback.style.display = 'block';
+    if (loseLife()) return;
+  }
+
+  setTimeout(() => {
+    GameState.questionIndex++;
+    if (GameState.questionIndex >= GameState.totalQuestions) {
+      endGame(true);
+    } else {
+      renderHistoryQuestion();
+    }
+  }, 2800);
+}
+
+// ============================================================
+// 📖 JOGO 5: WORD MASTER (Forca)
+// ============================================================
+function initHangmanGame() {
+  const shuffled = [...hangmanWords].sort(() => Math.random() - 0.5);
+  GameState.words = shuffled.slice(0, 5);
+  GameState.totalQuestions = 5;
+  GameState.wordIndex = 0;
+  GameState.hangmanErrors = 0;
+  GameState.maxHangmanErrors = 6;
+  renderHangmanWord();
+}
+
+function renderHangmanWord() {
+  const wordData = GameState.words[GameState.wordIndex];
+  GameState.currentWord = wordData.word;
+  GameState.guessedLetters = [];
+  GameState.hangmanErrors = 0;
+  const progress = (GameState.wordIndex / GameState.totalQuestions) * 100;
+
+  document.getElementById('game-container').innerHTML = `
+    <div class="game-header">
+      <div class="game-title-sm" style="color:#f472b6;">📖 WORD MASTER</div>
+      <div class="game-stats">
+        <div class="stat">📊 <span>Palavra ${GameState.wordIndex + 1}/${GameState.totalQuestions}</span></div>
+        <div class="stat">❌ Erros: <span id="hang-errors">0</span>/6</div>
+      </div>
+    </div>
+    <div class="progress-bar"><div class="progress-fill" style="width:${progress}%"></div></div>
+
+    <div class="question-box">
+      <div class="question-hint">📂 Categoria: <strong>${wordData.category}</strong></div>
+      <div class="question-text" style="font-size:16px; margin-top:8px;">💡 Dica: ${wordData.hint}</div>
+    </div>
+
+    <div class="hangman-display" id="word-display"></div>
+
+    <div id="hangman-visual" style="text-align:center; font-size:40px; margin:10px 0;">
+      🧍
+    </div>
+
+    <div class="keyboard" id="keyboard"></div>
+
+    <div class="feedback-box" id="feedback"></div>
+  `;
+
+  renderWordDisplay();
+  renderKeyboard();
+}
+
+function renderWordDisplay() {
+  const display = document.getElementById('word-display');
+  let html = '';
+  for (const letter of GameState.currentWord) {
+    if (letter === ' ' || letter === '-') {
+      html += '&nbsp;&nbsp;';
+    } else if (GameState.guessedLetters.includes(letter)) {
+      html += letter + ' ';
+    } else {
+      html += '_ ';
+    }
+  }
+  display.textContent = html.trim();
+}
+
+function renderKeyboard() {
+  const keyboard = document.getElementById('keyboard');
+  keyboard.innerHTML = '';
+  const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+  for (const letter of letters) {
+    const btn = document.createElement('button');
+    btn.className = 'key-btn';
+    btn.textContent = letter;
+    btn.onclick = () => handleHangmanGuess(letter, btn);
+    if (GameState.guessedLetters.includes(letter)) {
+      btn.disabled = true;
+      btn.classList.add(GameState.currentWord.includes(letter) ? 'used-correct' : 'used-wrong');
+    }
+    keyboard.appendChild(btn);
+  }
+}
+
+function handleHangmanGuess(letter, btn) {
+  if (GameState.guessedLetters.includes(letter)) return;
+  GameState.guessedLetters.push(letter);
+  btn.disabled = true;
+
+  if (GameState.currentWord.includes(letter)) {
+    btn.classList.add('used-correct');
+    renderWordDisplay();
+    checkWordComplete();
+  } else {
+    btn.classList.add('used-wrong');
+    GameState.hangmanErrors++;
+    document.getElementById('hang-errors').textContent = GameState.hangmanErrors;
+    updateHangmanVisual();
+
+    if (GameState.hangmanErrors >= GameState.maxHangmanErrors) {
+      // Perde a palavra
+      const feedback = document.getElementById('feedback');
+      feedback.className = 'feedback-box wrong';
+      feedback.innerHTML = `<div class="feedback-title">❌ Palavra não descoberta!</div><div class="feedback-text">A palavra era: <strong>${GameState.currentWord}</strong></div>`;
+      feedback.style.display = 'block';
+      if (loseLife()) return;
+      setTimeout(nextHangmanWord, 2500);
+    }
+  }
+}
+
+function updateHangmanVisual() {
+  const visuals = ['🧍', '🧍‍♂️😰', '🤕', '😵', '💀', '☠️', '⚰️'];
+  document.getElementById('hangman-visual').textContent = visuals[Math.min(GameState.hangmanErrors, 6)];
+}
+
+function checkWordComplete() {
+  const complete = GameState.currentWord.split('').every(l =>
+    l === ' ' || l === '-' || GameState.guessedLetters.includes(l)
+  );
+  if (complete) {
+    const bonus = Math.max(10, 200 - GameState.hangmanErrors * 30);
+    const feedback = document.getElementById('feedback');
+    feedback.className = 'feedback-box correct';
+    feedback.innerHTML = `<div class="feedback-title">✅ Palavra descoberta! +${bonus} pontos</div><div class="feedback-text">Parabéns! Você acertou com ${GameState.hangmanErrors} erro(s).</div>`;
+    feedback.style.display = 'block';
+    GameState.correctAnswers++;
+    addScore(bonus);
+    setTimeout(nextHangmanWord, 2500);
+  }
+}
+
+function nextHangmanWord() {
+  GameState.wordIndex++;
+  if (GameState.wordIndex >= GameState.totalQuestions) {
+    endGame(true);
+  } else {
+    renderHangmanWord();
+  }
+}
+
+// ============================================================
+// FIM DE JOGO
+// ============================================================
+function endGame(victory) {
+  const elapsed = Math.floor((Date.now() - GameState.startTime) / 1000);
+  const minutes = Math.floor(elapsed / 60);
+  const seconds = elapsed % 60;
+
+  saveToRanking(GameState.currentGame, GameState.score, GameState.correctAnswers, GameState.totalQuestions);
+
+  const isVictory = victory && GameState.lives > 0;
+  const title = isVictory ? '🏆 VITÓRIA!' : '💀 GAME OVER';
+  const titleClass = isVictory ? 'victory' : 'defeat';
+  const message = isVictory
+    ? 'Parabéns! Você completou o desafio com sucesso!'
+    : 'Não desista! Cada erro é uma oportunidade de aprender.';
+
+  const stars = GameState.correctAnswers >= GameState.totalQuestions * 0.9 ? '⭐⭐⭐'
+               : GameState.correctAnswers >= GameState.totalQuestions * 0.6 ? '⭐⭐'
+               : GameState.correctAnswers >= GameState.totalQuestions * 0.3 ? '⭐' : '';
+
+  const gameNames = {
+    math: '🧮 Math Maze',
+    recycle: '♻️ Eco Hero',
+    geo: '🌍 World Traveler',
+    history: '📜 Time Traveler',
+    hangman: '📖 Word Master'
+  };
+
+  document.getElementById('gameover-content').innerHTML = `
+    <h1 class="gameover-title ${titleClass}">${title}</h1>
+    <p style="color:#a0a0c0; margin-bottom:25px; font-size:16px;">${message}</p>
+    ${stars ? `<div style="font-size:50px; margin-bottom:20px;">${stars}</div>` : ''}
+    <div class="gameover-stats">
+      <div class="stat-row"><span class="stat-label">🎮 Jogo:</span><span class="stat-value">${gameNames[GameState.currentGame]}</span></div>
+      <div class="stat-row"><span class="stat-label">✅ Acertos:</span><span class="stat-value">${GameState.correctAnswers}/${GameState.totalQuestions}</span></div>
+      <div class="stat-row"><span class="stat-label">⭐ Pontuação Final:</span><span class="stat-value">${GameState.score}</span></div>
+      <div class="stat-row"><span class="stat-label">❤️ Vidas Restantes:</span><span class="stat-value">${GameState.lives}/${GameState.maxLives}</span></div>
+      <div class="stat-row"><span class="stat-label">🔥 Maior Combo:</span><span class="stat-value">${GameState.maxCombo}x</span></div>
+      <div class="stat-row"><span class="stat-label">⏱️ Tempo:</span><span class="stat-value">${minutes}m ${seconds}s</span></div>
+    </div>
+    <div class="menu-buttons">
+      <button class="btn-primary" onclick="startGame('${GameState.currentGame}')">🔄 Jogar Novamente</button>
+      <button class="btn-secondary" onclick="showRanking()">🏆 Ver Ranking</button>
+      <button class="btn-back" onclick="goToMenu()">🏠 Menu Principal</button>
+    </div>
+  `;
+
+  showScreen('screen-gameover');
+}
+
+// ============================================================
+// PARTÍCULAS DE FUNDO
+// ============================================================
+function createParticles() {
+  const container = document.getElementById('particles');
+  for (let i = 0; i < 20; i++) {
+    const p = document.createElement('div');
+    p.className = 'particle';
+    const size = Math.random() * 100 + 30;
+    p.style.width = size + 'px';
+    p.style.height = size + 'px';
+    p.style.left = Math.random() * 100 + '%';
+    p.style.animationDuration = (Math.random() * 15 + 15) + 's';
+    p.style.animationDelay = Math.random() * 20 + 's';
+    container.appendChild(p);
+  }
+}
+createParticles();
+
+// Enter no input de nome
+document.getElementById('player-name').addEventListener('keypress', (e) => {
+  if (e.key === 'Enter') {
+    const firstCard = document.querySelector('.game-card');
+    if (firstCard) firstCard.focus();
+  }
+});
+</script>
+</body>
+</html>
+
